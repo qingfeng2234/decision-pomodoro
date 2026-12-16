@@ -174,7 +174,7 @@ function App() {
         onToggleSound={toggleSound}
         onVolumeChange={changeVolume}
         onOpenSettings={() => setSettingsOpen(true)}
-        footer={<History state={state} sessions={history} />}
+        footer={<History state={state} sessions={history} onStatus={(msg, type) => setStatus({ msg, type })} />}
       >
         <div className="capsule-grid">
           <SplitCard state={state} cardState={getCardState(state, 'split')} dispatch={dispatch} />

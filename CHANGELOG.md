@@ -64,25 +64,27 @@
 
 ## 2026-12-16：React + TypeScript 迁移（阶段 2：UI 平移）
 
-从原生 JS 平移为 React + TypeScript，功能与旧版 `decision-pomodoro` 对等（GCal/AI/导出/止损触发延后）。
+从原生 JS 平移为 React + TypeScript，功能与旧版 `decision-pomodoro` 对等；Google 日历、AI 助手决定不做。
 
 ### 改动
 - 新建 `pomodoro-react/`（Vite + React 19 + TypeScript，零运行时依赖）
 - **状态层 `src/state.ts`**：旧版 25 个全局变量收敛为一个 `AppState`，用 `useReducer` 统一改状态。reducer 保持纯函数——`Date.now`/`localStorage`/声音等副作用不进 reducer，由调用方通过 action 传入
 - **计时器 `src/hooks/useTimer.ts`**：复用旧版 `phaseDeadline` 绝对截止时刻锚定逻辑（后台/息屏不漂移），`visibilitychange` 回前台即时校正；`useRef` 存 deadline/interval 副作用句柄
-- **组件 `src/components/`**：`TimerCard`（顶部声音/音量/AI 占位/设置图标 + 开始/暂停/完成/卡住/结束本轮 + footer 槽）、`SplitCard`/`ExecCard`/`ReviewCard` 三张胶囊卡、`IdeaList`、`History`、`Modals`（专注/卡住/止损/时间到弹窗）、`SettingsModal`
+- **组件 `src/components/`**：`TimerCard`（顶部声音/音量/设置图标 + 开始/暂停/完成/卡住/结束本轮 + footer 槽）、`SplitCard`/`ExecCard`/`ReviewCard` 三张胶囊卡、`IdeaList`、`History`（含 Markdown 导出）、`Modals`（专注/卡住/止损/时间到弹窗）、`SettingsModal`
 - **音效/通知/存储**：`sound.ts`（木鱼合成音）、`notifications.ts`（桌面通知）、`storage.ts`（会话 + 配置 localStorage 读写）
+- **导出 `src/export.ts`**：Markdown 导出（今日记录一键下载为 `.md`），历史区底部加「📝 导出 Markdown」按钮
 - `#root { display: contents }` 消除 React 根节点对旧版 body→.container 弹性布局的影响
 
 ### 文件变化
-- `pomodoro-react/src/state.ts`、`hooks/useTimer.ts`、`components/*.tsx`、`sound.ts`、`notifications.ts`、`storage.ts`、`style.css`、`index.css`、`App.tsx`、`main.tsx`
+- `pomodoro-react/src/state.ts`、`hooks/useTimer.ts`、`components/*.tsx`、`sound.ts`、`notifications.ts`、`storage.ts`、`export.ts`、`style.css`、`index.css`、`App.tsx`、`main.tsx`
 
-### 暂缓（后续阶段）
-- GCal 连接 / AI 助手：阶段 5 密钥上移后再接，现为占位禁用
-- 日历/Markdown 导出按钮、强制止损触发逻辑（`checkStandardMet`）待后续移植
+### 决定不做 / 暂缓
+- Google 日历连接、AI 助手：决定不做（AI 占位按钮已移除）
+- 强制止损触发逻辑（`checkStandardMet`）：先不做
+- ICS/日历导出：不做（仅保留 Markdown 导出）
 
 ### 验证
-- `npm run build` 通过（30 modules transformed，无错误）
+- `npm run build` 通过（31 modules transformed，无错误）
 - 功能与旧版对等，浏览器手动验证待用户使用
 
 ---

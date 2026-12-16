@@ -68,10 +68,6 @@ export function TimerCard({
               onChange={(e) => onVolumeChange(parseInt(e.target.value, 10))}
             />
           </div>
-          {/* 🤖 AI 配置：等阶段 5 密钥上移后再接，先占位禁用 */}
-          <button className="icon-btn" title="AI 助手配置" disabled>
-            🤖
-          </button>
           <button
             className="icon-btn"
             title="时间设置"

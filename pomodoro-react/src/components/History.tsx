@@ -1,11 +1,28 @@
 import type { AppState, Session } from '../state';
+import { buildMarkdown, downloadMarkdown } from '../export';
 
 interface Props {
   state: AppState;
   sessions: Session[];
+  onStatus: (msg: string, type: 'info' | 'warning' | 'danger' | 'success') => void;
 }
 
-export function History({ state, sessions }: Props) {
+export function History({ state, sessions, onStatus }: Props) {
+  const handleExportMarkdown = () => {
+    if (sessions.length === 0) {
+      onStatus('今天还没有记录，先完成一轮再导出', 'warning');
+      return;
+    }
+    const md = buildMarkdown(sessions, state.phases, state.phaseOrder.length);
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const timeStr = pad(now.getHours()) + pad(now.getMinutes());
+    const filename = '番茄钟-' + dateStr + '-' + timeStr + '.md';
+    downloadMarkdown(filename, md);
+    onStatus('已下载 ' + filename, 'success');
+  };
+
   return (
     <div className="history-section">
       <div className="history-title">📋 今日记录</div>
@@ -51,6 +68,11 @@ export function History({ state, sessions }: Props) {
             </div>
           ))
         )}
+      </div>
+      <div className="action-row">
+        <button className="btn btn-secondary" onClick={handleExportMarkdown}>
+          📝 导出 Markdown
+        </button>
       </div>
     </div>
   );
