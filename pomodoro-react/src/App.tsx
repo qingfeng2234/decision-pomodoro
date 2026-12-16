@@ -1,122 +1,210 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useReducer, useState } from 'react';
+import { appReducer, createInitialState, getCardState } from './state';
+import type { AppState, Session } from './state';
+import { useTimer, type TimerHandlers } from './hooks/useTimer';
+import { TimerCard } from './components/TimerCard';
+import { SplitCard } from './components/SplitCard';
+import { ExecCard } from './components/ExecCard';
+import { ReviewCard } from './components/ReviewCard';
+import { IdeaList } from './components/IdeaList';
+import { History } from './components/History';
+import { Modals, type ModalState } from './components/Modals';
+import { SettingsModal } from './components/SettingsModal';
+import { Sounds, setSoundPrefs } from './sound';
+import { ensureNotificationPermission, sendNotification } from './notifications';
+import {
+  loadTodaySessions,
+  saveSession,
+  getActiveProfile,
+  ensureDefaultProfile,
+  SOUND_PREF_KEY,
+  VOLUME_PREF_KEY,
+} from './storage';
+
+// 首次访问：确保 localStorage 里有一个默认配置（模块加载时跑一次）
+ensureDefaultProfile();
+
+interface Status {
+  msg: string;
+  type: 'info' | 'warning' | 'danger' | 'success';
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  // 初始化时从 localStorage 读配置 + 声音偏好（仅 mount 一次，不进 reducer）
+  const [state, dispatch] = useReducer(appReducer, null, (): AppState => {
+    const s = createInitialState(getActiveProfile());
+    s.soundMuted = localStorage.getItem(SOUND_PREF_KEY) === 'true';
+    s.mokugyoVolume = parseInt(localStorage.getItem(VOLUME_PREF_KEY) || '50', 10) || 50;
+    return s;
+  });
+  const [status, setStatus] = useState<Status>({
+    msg: '开始新的一天！先输入今天要解决的问题。',
+    type: 'info',
+  });
+  const [modal, setModal] = useState<ModalState>({ kind: 'none' });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [history, setHistory] = useState<Session[]>(() => loadTodaySessions());
+
+  // 声音偏好是「副作用偏好」，不改 UI，但 sound.ts 需要同步一份最新的值
+  useEffect(() => {
+    setSoundPrefs(state.soundMuted, state.mokugyoVolume);
+  }, [state.soundMuted, state.mokugyoVolume]);
+
+  const handlers: TimerHandlers = {
+    onPhaseStart: () => {
+      Sounds.phaseStart();
+      ensureNotificationPermission();
+      setStatus({ msg: '专注中... 保持主线，不要发散', type: 'info' });
+    },
+    onPhaseComplete: (finishedKey, next) => {
+      const finished = state.phases[finishedKey]!;
+      Sounds.phaseComplete();
+      sendNotification(
+        finished.icon + ' ' + finished.name + ' 完成',
+        '下一阶段：' + next.icon + ' ' + next.name,
+      );
+      setModal({
+        kind: 'timeUp',
+        title: finished.icon + ' ' + finished.name + ' 时间到',
+        text: '下一阶段：' + next.icon + ' ' + next.name,
+      });
+      setStatus({ msg: `进入「${next.name}」，请准备产出`, type: 'success' });
+    },
+    onSessionFinished: (session) => {
+      Sounds.sessionComplete();
+      sendNotification('🏁 番茄钟完成', '任务「' + session.taskName + '」— 全部阶段已完成！');
+      setModal({
+        kind: 'timeUp',
+        title: '🏁 全部阶段完成',
+        text: '任务「' + session.taskName + '」已全部完成！',
+      });
+      saveSession(session);
+      setHistory(loadTodaySessions());
+      dispatch({ type: 'resetSession', date: new Date().toISOString().split('T')[0] });
+      setStatus({ msg: '本轮结束！已保存，可以开始新一轮。', type: 'success' });
+    },
+    onFocusCheck: () => {
+      Sounds.focusCheck();
+      setModal({ kind: 'focus' });
+    },
+    onError: (msg) => setStatus({ msg, type: 'danger' }),
+    onCountdownTick: () => Sounds.countdownTick(),
+  };
+
+  const { start, pause, completePhase } = useTimer(state, dispatch, handlers);
+
+  const toggleSound = () => {
+    const next = !state.soundMuted;
+    dispatch({ type: 'setSoundMuted', value: next });
+    localStorage.setItem(SOUND_PREF_KEY, String(next));
+  };
+
+  const changeVolume = (v: number) => {
+    dispatch({ type: 'setVolume', value: v });
+    localStorage.setItem(VOLUME_PREF_KEY, String(v));
+  };
+
+  // 卡住了：暂停并弹出 30 秒三选一
+  const onStuck = () => {
+    pause();
+    setModal({ kind: 'stuck' });
+  };
+
+  const handleStuckOption = (option: 'smaller' | 'angle' | 'action') => {
+    setModal({ kind: 'none' });
+    const prompts = {
+      smaller: { q: '最小版本具体是什么？（10 分钟内能做完的那一小步）', prefix: '【拆小】先只做：' },
+      angle: { q: '换个问法，新的问题是什么？', prefix: '【换角度】重新定义问题：' },
+      action: { q: '现在立刻要做的第一个动作是什么？', prefix: '【最小行动】立刻去做：' },
+    };
+    const cfg = prompts[option];
+    const answer = (window.prompt(cfg.q) || '').trim();
+
+    const key = state.phaseOrder[state.currentPhaseIndex];
+    if (answer && key && key.startsWith('exec')) {
+      const r = parseInt(key.slice(4), 10);
+      const prev = state.currentSession.cards.exec.rounds[r].stuck;
+      const line = cfg.prefix + answer;
+      dispatch({ type: 'setExecStuck', round: r, text: (prev ? prev + '\n' : '') + line });
+      setStatus({ msg: '已落实应对：' + line, type: 'info' });
+    } else {
+      setStatus({ msg: '继续执行，保持主线', type: 'info' });
+    }
+    start();
+  };
+
+  const onFocusContinue = () => {
+    setModal({ kind: 'none' });
+    start();
+  };
+
+  const onFocusDistraction = () => {
+    const d = window.prompt('你在想什么？写下来，继续执行：');
+    if (d) {
+      dispatch({
+        type: 'addIdea',
+        text: '【走神】' + d,
+        capturedAt: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      });
+    }
+    setModal({ kind: 'none' });
+    start();
+  };
+
+  // 结束本轮：手动提前收尾，保存后开始新一轮
+  const endSession = () => {
+    if (!window.confirm('确定要结束本轮吗？当前进度将保存。')) return;
+    pause();
+    saveSession(state.currentSession);
+    setHistory(loadTodaySessions());
+    dispatch({ type: 'resetSession', date: new Date().toISOString().split('T')[0] });
+    setStatus({ msg: '本轮已保存，可以开始新一轮。', type: 'info' });
+  };
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <TimerCard
+        state={state}
+        status={status}
+        onStart={start}
+        onPause={pause}
+        onCompletePhase={completePhase}
+        onStuck={onStuck}
+        onEnd={endSession}
+        onToggleSound={toggleSound}
+        onVolumeChange={changeVolume}
+        onOpenSettings={() => setSettingsOpen(true)}
+        footer={<History state={state} sessions={history} />}
+      >
+        <div className="capsule-grid">
+          <SplitCard state={state} cardState={getCardState(state, 'split')} dispatch={dispatch} />
+          <ExecCard state={state} cardState={getCardState(state, 'exec')} dispatch={dispatch} />
+          <ReviewCard state={state} cardState={getCardState(state, 'review')} dispatch={dispatch} />
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <IdeaList state={state} dispatch={dispatch} />
+      </TimerCard>
 
-      <div className="ticks"></div>
+      <Modals
+        modal={modal}
+        onFocusContinue={onFocusContinue}
+        onFocusDistraction={onFocusDistraction}
+        onStuckOption={handleStuckOption}
+        onStopLossClose={() => setModal({ kind: 'none' })}
+        onTimeUpDismiss={() => setModal({ kind: 'none' })}
+      />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      {settingsOpen && (
+        <SettingsModal
+          onApply={(profile) => {
+            dispatch({ type: 'applySettings', profile });
+            setSettingsOpen(false);
+          }}
+          onStatus={(msg, type) => setStatus({ msg, type })}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </>
-  )
+  );
 }
 
-export default App
+export default App;
