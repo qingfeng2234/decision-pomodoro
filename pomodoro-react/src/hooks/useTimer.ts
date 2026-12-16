@@ -18,7 +18,6 @@ import { currentPhaseHasInput, currentPhaseSnapshot } from '../state';
 export interface TimerHandlers {
   onPhaseStart?: () => void;
   onPhaseComplete?: (finishedKey: PhaseKey, next: PhaseDef) => void;
-  onFocusCheck?: () => void;
   onSessionFinished?: (session: Session) => void;
   onError?: (msg: string) => void;
   onCountdownTick?: () => void;
@@ -58,24 +57,6 @@ export function useTimer(
 
     dispatch({ type: 'tick', remaining });
 
-    const key = s.phaseOrder[s.currentPhaseIndex];
-    const phase = s.phases[key];
-    if (!phase) return;
-
-    // 执行阶段中途「专注检查」：长执行跑到剩 10 分钟时提醒一次
-    if (
-      key.startsWith('exec') &&
-      !s.focusCheckTriggered &&
-      phase.minutes >= 10 &&
-      remaining <= (phase.minutes - 10) * 60 &&
-      remaining > 0
-    ) {
-      dispatch({ type: 'setFocusCheckTriggered', value: true });
-      handlersRef.current.onFocusCheck?.();
-      pause();
-      return;
-    }
-
     if (remaining <= 10 && remaining > 0 && remaining < prev) {
       handlersRef.current.onCountdownTick?.(); // TODO: 接 sound.js 的 countdownTick
     }
@@ -92,7 +73,6 @@ export function useTimer(
     const key = s.phaseOrder[s.currentPhaseIndex];
     stopInterval();
     dispatch({ type: 'pause' });
-    dispatch({ type: 'setFocusCheckTriggered', value: false });
 
     // 执行阶段必须有产出，否则不推进
     if (key.startsWith('exec') && !currentPhaseHasInput(s.currentSession, key)) {

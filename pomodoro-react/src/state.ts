@@ -274,7 +274,6 @@ export interface AppState {
   totalTime: number; // 旧：totalTime
   isRunning: boolean; // 旧：isRunning
   isPaused: boolean; // 旧：isPaused
-  focusCheckTriggered: boolean; // 旧：focusCheckTriggered
   currentSession: Session; // 旧：currentSession
   soundMuted: boolean; // 旧：soundMuted
   mokugyoVolume: number; // 旧：mokugyoVolume
@@ -327,7 +326,6 @@ export function createInitialState(profile: PhaseTimes): AppState {
     totalTime: firstMinutes * 60,
     isRunning: false,
     isPaused: false,
-    focusCheckTriggered: false,
     currentSession: freshSession(),
     soundMuted: false,
     mokugyoVolume: 50,
@@ -370,7 +368,6 @@ export type Action =
   | { type: 'setSession'; session: Session }
   | { type: 'setPhaseIndex'; index: number }
   | { type: 'setRounds'; rounds: number }
-  | { type: 'setFocusCheckTriggered'; value: boolean }
   | { type: 'setSoundMuted'; value: boolean }
   | { type: 'setVolume'; value: number };
 
@@ -421,9 +418,6 @@ export function appReducer(state: AppState, action: Action): AppState {
         phaseOrder,
       };
     }
-
-    case 'setFocusCheckTriggered':
-      return { ...state, focusCheckTriggered: action.value };
 
     case 'setSoundMuted':
       return { ...state, soundMuted: action.value };
@@ -636,7 +630,6 @@ export function appReducer(state: AppState, action: Action): AppState {
         totalTime: firstMinutes * 60,
         isRunning: false,
         isPaused: false,
-        focusCheckTriggered: false,
         currentSession: session,
       };
     }

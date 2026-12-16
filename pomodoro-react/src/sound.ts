@@ -146,11 +146,6 @@ export const Sounds = {
   phaseComplete(): void {
     playMokugyo(1.0);
   },
-  focusCheck(): void {
-    playMokugyo(0.7);
-    setTimeout(() => playMokugyo(0.8), 120);
-    setTimeout(() => playMokugyo(0.9), 240);
-  },
   sessionComplete(): void {
     for (let i = 0; i < 5; i++) {
       ((idx) => {

@@ -1,14 +1,11 @@
 export type ModalState =
   | { kind: 'none' }
-  | { kind: 'focus' }
   | { kind: 'stuck' }
   | { kind: 'stopLoss' }
   | { kind: 'timeUp'; title: string; text: string };
 
 interface Props {
   modal: ModalState;
-  onFocusContinue: () => void;
-  onFocusDistraction: () => void;
   onStuckOption: (option: 'smaller' | 'angle' | 'action') => void;
   onStopLossClose: () => void;
   onTimeUpDismiss: () => void;
@@ -16,31 +13,12 @@ interface Props {
 
 export function Modals({
   modal,
-  onFocusContinue,
-  onFocusDistraction,
   onStuckOption,
   onStopLossClose,
   onTimeUpDismiss,
 }: Props) {
   return (
     <>
-      {modal.kind === 'focus' && (
-        <div className="modal-overlay show">
-          <div className="modal">
-            <div className="modal-title">🎯 还在主线上吗？</div>
-            <div className="modal-text">10分钟过去了，确认你没有发散。</div>
-            <div className="modal-buttons">
-              <button className="modal-btn" onClick={onFocusContinue}>
-                <strong>✓ 是的，继续执行</strong>
-              </button>
-              <button className="modal-btn" onClick={onFocusDistraction}>
-                <strong>⚠️ 有点走神，记录下来继续</strong>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {modal.kind === 'stuck' && (
         <div className="modal-overlay show">
           <div className="modal">

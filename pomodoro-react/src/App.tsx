@@ -106,10 +106,6 @@ function App() {
       setStatus({ msg: '本轮结束，正在保存…', type: 'info' });
       persistSession(session, '本轮结束！已保存，可以开始新一轮。', 'success');
     },
-    onFocusCheck: () => {
-      Sounds.focusCheck();
-      setModal({ kind: 'focus' });
-    },
     onError: (msg) => setStatus({ msg, type: 'danger' }),
     onCountdownTick: () => Sounds.countdownTick(),
   };
@@ -156,24 +152,6 @@ function App() {
     start();
   };
 
-  const onFocusContinue = () => {
-    setModal({ kind: 'none' });
-    start();
-  };
-
-  const onFocusDistraction = () => {
-    const d = window.prompt('你在想什么？写下来，继续执行：');
-    if (d) {
-      dispatch({
-        type: 'addIdea',
-        text: '【走神】' + d,
-        capturedAt: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-      });
-    }
-    setModal({ kind: 'none' });
-    start();
-  };
-
   // 结束本轮：手动提前收尾，保存后开始新一轮
   const endSession = () => {
     if (!window.confirm('确定要结束本轮吗？当前进度将保存。')) return;
@@ -209,8 +187,6 @@ function App() {
 
       <Modals
         modal={modal}
-        onFocusContinue={onFocusContinue}
-        onFocusDistraction={onFocusDistraction}
         onStuckOption={handleStuckOption}
         onStopLossClose={() => setModal({ kind: 'none' })}
         onTimeUpDismiss={() => setModal({ kind: 'none' })}
