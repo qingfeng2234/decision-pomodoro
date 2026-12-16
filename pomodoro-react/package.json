@@ -4,14 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config config/vite.config.ts",
     "dev:server": "tsx watch server/index.ts",
     "start:server": "tsx server/index.ts",
-    "db:generate": "drizzle-kit generate",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "db:generate": "drizzle-kit generate --config config/drizzle.config.ts",
+    "build": "tsc -b && vite build --config config/vite.config.ts",
+    "lint": "eslint --config config/eslint.config.js .",
     "test": "tsx --test \"server/**/*.test.ts\"",
-    "preview": "vite preview"
+    "preview": "vite preview --config config/vite.config.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",

@@ -1,4 +1,4 @@
-// 后端入口：独立进程，只提供 /api/*。开发时由 Vite 把 /api 代理过来（见 vite.config.ts）
+// 后端入口：独立进程，只提供 /api/*。开发时由 Vite 把 /api 代理过来（见 config/vite.config.ts）
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { sessionsRoute } from './routes/sessions';
