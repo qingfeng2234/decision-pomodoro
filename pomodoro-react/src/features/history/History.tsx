@@ -25,7 +25,6 @@ export function History({ state, sessions, onStatus }: Props) {
 
   return (
     <div className="history-section">
-      <div className="history-title">📋 今日记录</div>
       <div id="historyList">
         {sessions.length === 0 ? (
           <div className="history-item">今天还没有记录</div>

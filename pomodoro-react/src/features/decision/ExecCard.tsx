@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
 import type { Action, AppState, CardState, OutputType } from '../../state';
-import { canRemoveRound2, getRoundClass } from '../../state';
+import { getRoundClass } from '../../state';
 
 // 产出形式：summary 里显示的短名（无 emoji）对应旧版 cards.js 的 TYPE_LABELS
 const OUTPUT_TYPE_LABELS: Record<OutputType, string> = {
@@ -27,18 +27,6 @@ interface Props {
 export function ExecCard({ state, cardState, dispatch }: Props) {
   const cards = state.currentSession.cards;
   const tasks = cards.split.tasks.filter((t) => t.text.trim());
-
-  const toggleDisabled = state.currentRounds >= 2 && !canRemoveRound2(state);
-  const toggleLabel =
-    state.currentRounds < 2
-      ? '+ 添加轮次 2'
-      : canRemoveRound2(state)
-        ? '− 移除轮次 2'
-        : '✓ 已启用 2 轮';
-  const toggleClass =
-    state.currentRounds >= 2 && canRemoveRound2(state)
-      ? 'round-toggle-btn remove-mode'
-      : 'round-toggle-btn';
 
   return (
     <section className={`capsule-card ${cardState}`} data-phase="exec">
@@ -125,31 +113,10 @@ export function ExecCard({ state, cardState, dispatch }: Props) {
                 </div>
               </details>
 
-              <details className="round-stuck">
-                <summary>卡住记录（可选）</summary>
-                <textarea
-                  className="capsule-input small"
-                  data-stuck={`exec${r}`}
-                  value={cards.exec.rounds[r].stuck}
-                  placeholder="哪里卡了？怎么绕过的？"
-                  onChange={(e) => dispatch({ type: 'setExecStuck', round: r, text: e.target.value })}
-                />
-              </details>
             </div>
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        className={toggleClass}
-        onClick={() => {
-          if (state.currentRounds < 2) dispatch({ type: 'setRounds', rounds: 2 });
-          else if (canRemoveRound2(state)) dispatch({ type: 'removeRound2' });
-        }}
-        disabled={toggleDisabled}
-      >
-        {toggleLabel}
-      </button>
     </section>
   );
 }

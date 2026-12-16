@@ -7,6 +7,7 @@ import { SplitCard } from './features/decision/SplitCard';
 import { ExecCard } from './features/decision/ExecCard';
 import { ReviewCard } from './features/decision/ReviewCard';
 import { IdeaList } from './components/IdeaList';
+import { VerseFooter } from './components/VerseFooter';
 import { History } from './features/history/History';
 import { Modals, type ModalState } from './components/Modals';
 import { SettingsModal } from './features/settings/SettingsModal';
@@ -29,6 +30,9 @@ interface Status {
   type: 'info' | 'warning' | 'danger' | 'success';
 }
 
+const tabs = [['split', '拆分'], ['exec', '执行'], ['review', '复盘'], ['history', '今日记录']] as const;
+type WorkspaceTab = (typeof tabs)[number][0];
+
 function App() {
   // 初始化时从 localStorage 读配置 + 声音偏好（仅 mount 一次，不进 reducer）
   const [state, dispatch] = useReducer(appReducer, null, (): AppState => {
@@ -43,6 +47,7 @@ function App() {
   });
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<WorkspaceTab | null>(null);
   const [history, setHistory] = useState<Session[]>([]);
 
   // 今日历史从后端读（异步）；后端没起时只提示，不影响计时
@@ -81,6 +86,7 @@ function App() {
       setStatus({ msg: '专注中... 保持主线，不要发散', type: 'info' });
     },
     onPhaseComplete: (finishedKey, next) => {
+      setSelectedTab(null);
       const finished = state.phases[finishedKey]!;
       Sounds.phaseComplete();
       sendNotification(
@@ -95,6 +101,7 @@ function App() {
       setStatus({ msg: `进入「${next.name}」，请准备产出`, type: 'success' });
     },
     onSessionFinished: (session) => {
+      setSelectedTab(null);
       Sounds.sessionComplete();
       sendNotification('🏁 番茄钟完成', '任务「' + session.taskName + '」— 全部阶段已完成！');
       setModal({
@@ -124,43 +131,19 @@ function App() {
   };
 
   // 卡住了：暂停并弹出 30 秒三选一
-  const onStuck = () => {
-    pause();
-    setModal({ kind: 'stuck' });
-  };
-
-  const handleStuckOption = (option: 'smaller' | 'angle' | 'action') => {
-    setModal({ kind: 'none' });
-    const prompts = {
-      smaller: { q: '最小版本具体是什么？（10 分钟内能做完的那一小步）', prefix: '【拆小】先只做：' },
-      angle: { q: '换个问法，新的问题是什么？', prefix: '【换角度】重新定义问题：' },
-      action: { q: '现在立刻要做的第一个动作是什么？', prefix: '【最小行动】立刻去做：' },
-    };
-    const cfg = prompts[option];
-    const answer = (window.prompt(cfg.q) || '').trim();
-
-    const key = state.phaseOrder[state.currentPhaseIndex];
-    if (answer && key && key.startsWith('exec')) {
-      const r = parseInt(key.slice(4), 10);
-      const prev = state.currentSession.cards.exec.rounds[r].stuck;
-      const line = cfg.prefix + answer;
-      dispatch({ type: 'setExecStuck', round: r, text: (prev ? prev + '\n' : '') + line });
-      setStatus({ msg: '已落实应对：' + line, type: 'info' });
-    } else {
-      setStatus({ msg: '继续执行，保持主线', type: 'info' });
-    }
-    start();
-  };
-
   // 结束本轮：手动提前收尾，保存后开始新一轮
   const endSession = () => {
     if (!window.confirm('确定要结束本轮吗？当前进度将保存。')) return;
     pause();
+    setSelectedTab(null);
     const session = state.currentSession;
     dispatch({ type: 'resetSession', date: new Date().toISOString().split('T')[0] });
     setStatus({ msg: '正在保存本轮…', type: 'info' });
     persistSession(session, '本轮已保存，可以开始新一轮。', 'info');
   };
+
+  const currentPhase = state.phaseOrder[state.currentPhaseIndex];
+  const activeTab = selectedTab ?? (currentPhase.startsWith('exec') ? 'exec' : currentPhase.startsWith('review') ? 'review' : 'split');
 
   return (
     <>
@@ -170,30 +153,42 @@ function App() {
         onStart={start}
         onPause={pause}
         onCompletePhase={completePhase}
-        onStuck={onStuck}
         onEnd={endSession}
-        onToggleSound={toggleSound}
-        onVolumeChange={changeVolume}
         onOpenSettings={() => setSettingsOpen(true)}
-        footer={<History state={state} sessions={history} onStatus={(msg, type) => setStatus({ msg, type })} />}
+        notes={<IdeaList state={state} dispatch={dispatch} />}
       >
-        <div className="capsule-grid">
-          <SplitCard state={state} cardState={getCardState(state, 'split')} dispatch={dispatch} />
-          <ExecCard state={state} cardState={getCardState(state, 'exec')} dispatch={dispatch} />
-          <ReviewCard state={state} cardState={getCardState(state, 'review')} dispatch={dispatch} />
+        <div className="workspace-content">
+          <main className="workspace-card" aria-label="本轮工作区">
+            <h2>本轮工作区</h2>
+            <nav className="workspace-tabs" aria-label="工作区切换">
+              {tabs.map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => setSelectedTab(key)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+            {activeTab === 'split' && <SplitCard state={state} cardState={getCardState(state, 'split')} dispatch={dispatch} />}
+            {activeTab === 'exec' && <ExecCard state={state} cardState={getCardState(state, 'exec')} dispatch={dispatch} />}
+            {activeTab === 'review' && <ReviewCard state={state} cardState={getCardState(state, 'review')} dispatch={dispatch} />}
+            {activeTab === 'history' && <History state={state} sessions={history} onStatus={(msg, type) => setStatus({ msg, type })} />}
+          </main>
+          <VerseFooter />
         </div>
-        <IdeaList state={state} dispatch={dispatch} />
       </TimerCard>
 
       <Modals
         modal={modal}
-        onStuckOption={handleStuckOption}
         onStopLossClose={() => setModal({ kind: 'none' })}
         onTimeUpDismiss={() => setModal({ kind: 'none' })}
       />
 
       {settingsOpen && (
         <SettingsModal
+          soundMuted={state.soundMuted}
+          volume={state.mokugyoVolume}
+          onToggleSound={toggleSound}
+          onVolumeChange={changeVolume}
+          timingLocked={state.isRunning}
           onApply={(profile) => {
             dispatch({ type: 'applySettings', profile });
             setSettingsOpen(false);

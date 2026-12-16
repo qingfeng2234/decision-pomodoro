@@ -7,27 +7,24 @@ function formatTime(remaining: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// 对应旧版 ui.js 的 updateSubtitle
-function buildSubtitle(state: AppState): string {
-  const { split, exec, review, rounds } = state.profile;
-  let text = `${split}分钟拆分 → ${exec}分钟执行 → ${review}分钟复盘`;
-  if (rounds >= 2) text += ` → ${exec}分钟执行 → ${review}分钟复盘`;
-  return text + ' → 强制产出';
-}
-
 interface Props {
   state: AppState;
   status: { msg: string; type: string };
   onStart: () => void;
   onPause: () => void;
   onCompletePhase: () => void;
-  onStuck: () => void;
   onEnd: () => void;
-  onToggleSound: () => void;
-  onVolumeChange: (v: number) => void;
   onOpenSettings: () => void;
   children?: ReactNode;
-  footer?: ReactNode;
+  notes?: ReactNode;
+}
+
+function Cloud({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 40" aria-hidden="true" focusable="false">
+      <path d="M15 33a9 9 0 1 1 0-18h3a12 12 0 0 1 23-2 9 9 0 0 1 13 7 7 7 0 0 1-2 13Z" />
+    </svg>
+  );
 }
 
 export function TimerCard({
@@ -36,104 +33,71 @@ export function TimerCard({
   onStart,
   onPause,
   onCompletePhase,
-  onStuck,
   onEnd,
-  onToggleSound,
-  onVolumeChange,
   onOpenSettings,
   children,
-  footer,
+  notes,
 }: Props) {
   const currentKey = state.phaseOrder[state.currentPhaseIndex];
   const currentPhase = state.phases[currentKey];
-  const progress =
-    state.totalTime > 0 ? ((state.totalTime - state.timeRemaining) / state.totalTime) * 100 : 0;
+  const progress = state.totalTime > 0
+    ? Math.max(0, Math.min(100, (1 - state.timeRemaining / state.totalTime) * 100))
+    : 0;
 
   return (
-    <div className="container">
+    <div className="breeze-app">
+      <div className="breeze-sky" aria-hidden="true">
+        <Cloud className="sky-cloud sky-cloud-large" />
+        <Cloud className="sky-cloud sky-cloud-small" />
+        <svg viewBox="0 0 460 130" focusable="false">
+          <path d="M5 43C115-11 205 63 450 14M60 83c150-43 245 15 394-32M138 102c111-21 211 18 313-18" />
+        </svg>
+      </div>
       <div className="header-row">
         <h1>🍅 决策番茄钟</h1>
-        <div className="header-icons">
-          <button className="icon-btn" title="音效开关" onClick={onToggleSound}>
-            {state.soundMuted ? '🔇' : '🔊'}
-          </button>
-          <div className="volume-wrap">
-            <span className="volume-icon">🔈</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={state.mokugyoVolume}
-              title="音量调节"
-              onChange={(e) => onVolumeChange(parseInt(e.target.value, 10))}
-            />
-          </div>
-          <button
-            className="icon-btn"
-            title="时间设置"
-            onClick={onOpenSettings}
-            disabled={state.isRunning}
-          >
-            ⚙️
-          </button>
-        </div>
+        <button type="button" className="icon-btn settings-trigger" title="设置" aria-label="设置" onClick={onOpenSettings}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9.5 3h5l.6 2.5 1.7 1 2.5-.7 2.5 4.3-1.9 1.8v2l1.9 1.8-2.5 4.3-2.5-.7-1.7 1-.6 2.5h-5l-.6-2.5-1.7-1-2.5.7-2.5-4.3 1.9-1.8v-2l-1.9-1.8 2.5-4.3 2.5.7 1.7-1z" transform="translate(0 -1)" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </div>
-      <p className="subtitle">{buildSubtitle(state)}</p>
+      {state.currentSession.cards.split.bigProblem.trim() && (
+        <div className="round-heading"><h2>{state.currentSession.cards.split.bigProblem.trim()}</h2></div>
+      )}
+      <div role="status" className={`status-message ${status.type}`}>{status.msg}</div>
 
-      <div className="phase-indicator">
-        {state.phaseOrder.map((key, i) => {
-          const p = state.phases[key];
-          if (!p) return null;
-          return (
-            <div
-              key={key}
-              className={`phase-step${i === state.currentPhaseIndex ? ' active' : ''}`}
-              data-phase={key}
-            >
-              {p.icon} {p.name.replace('轮次', '')}
-              <br />
-              <small>{p.minutes}min</small>
+      <div className="workspace-layout">
+        <section className="timer-card" aria-label="计时器">
+          <div className="timer-section">
+            <div className="phase-name">{currentPhase?.name}</div>
+            <div className={`timer-display${state.timeRemaining <= 60 ? ' warning' : ''}`}>
+              {formatTime(state.timeRemaining)}
             </div>
-          );
-        })}
+            <div key={currentKey} className="cloud-progress" role="progressbar" aria-label="当前阶段进度" aria-valuenow={Math.floor(progress)}>
+              <div className="cloud-progress-track">
+                <div className="progress-fill" style={{ width: `${progress}%` }} />
+                <div className="cloud-progress-marker" style={{ left: `${progress}%` }}>
+                  <Cloud className="progress-cloud" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="timer-actions">
+            <button className="btn btn-primary" onClick={state.isRunning ? onCompletePhase : onStart}>
+              {state.isRunning ? '完成阶段' : state.isPaused ? '继续' : '开始'}
+            </button>
+            {state.isRunning ? (
+              <button className="btn timer-secondary" onClick={onPause}>暂停</button>
+            ) : (
+              <button className="btn timer-secondary" onClick={onCompletePhase}>完成阶段</button>
+            )}
+            <button className="btn timer-end" onClick={onEnd}>结束本轮</button>
+          </div>
+        </section>
+        {children}
+        <aside className="workspace-notes" aria-label="想法便签">{notes}</aside>
       </div>
-
-      <div className={`status-message ${status.type}`}>{status.msg}</div>
-
-      <div className="timer-section">
-        <div className="phase-name">{currentPhase ? currentPhase.name + '阶段' : ''}</div>
-        <div className={`timer-display${state.timeRemaining <= 60 ? ' warning' : ''}`}>
-          {formatTime(state.timeRemaining)}
-        </div>
-        <div className="progress-bar">
-          <div className="progress-fill" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
-
-      {children}
-
-      <div className="action-section">
-        {state.isRunning ? (
-          <button className="btn btn-warning" onClick={onPause}>
-            ⏸ 暂停
-          </button>
-        ) : (
-          <button className="btn btn-primary" onClick={onStart}>
-            {state.isPaused ? '▶ 继续' : '▶ 开始'}
-          </button>
-        )}
-        <button className="btn btn-success" onClick={onCompletePhase}>
-          ✓ 完成本阶段
-        </button>
-        <button className="btn btn-danger" onClick={onStuck}>
-          🚧 卡住了
-        </button>
-        <button className="btn btn-secondary" onClick={onEnd}>
-          🏁 结束本轮
-        </button>
-      </div>
-
-      {footer}
     </div>
   );
 }

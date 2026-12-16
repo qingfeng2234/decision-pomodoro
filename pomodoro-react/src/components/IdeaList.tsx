@@ -24,8 +24,8 @@ export function IdeaList({ state, dispatch }: Props) {
   return (
     <div className="idea-capture">
       <div className="idea-capture-label">
-        🛡️ 新想法拦截器
-        <span className="aux-text">（ Enter 保存，本轮结束后再看）</span>
+        想法便签
+        <span className="aux-text">支持多行</span>
         {ideas.length > 0 && (
           <button
             className="icon-btn idea-clear-btn"
@@ -40,16 +40,15 @@ export function IdeaList({ state, dispatch }: Props) {
           </button>
         )}
       </div>
-      <input
-        type="text"
+      <textarea
+        rows={4}
+        aria-label="记下一条想法"
         className="idea-input"
         placeholder="突然想到的事先写这里，不要跳转..."
         value={text}
         onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') submit();
-        }}
       />
+      <button type="button" className="idea-add" onClick={submit} disabled={!text.trim()}>添加</button>
       <div className="idea-list">
         {ideas.map((idea, index) => (
           <div className="idea-item" key={index}>

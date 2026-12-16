@@ -1276,3 +1276,100 @@ h1 {
 /* 通用间距 */
 .mb-12 { margin-bottom: 12px; }
 
+
+body {
+  display: block;
+  padding: 0;
+  background: radial-gradient(ellipse at top right, #dceaff, transparent 45%), #f2f6fc;
+}
+.breeze-app { max-width: 1260px; margin: auto; padding: 28px clamp(16px, 4vw, 48px) 48px; position: relative; isolation: isolate; color: #1b2c46; }
+.breeze-app .header-row { justify-content: space-between; }
+.breeze-sky { position: absolute; z-index: -1; inset: 0 0 auto auto; width: min(43%, 460px); height: 175px; overflow: hidden; pointer-events: none; opacity: .8; }
+.breeze-sky > svg:last-child { position: absolute; inset: 42px 0 auto; width: 100%; fill: none; stroke: #a5c2ee; stroke-width: 1.5; animation: breeze-drift 12s ease-in-out infinite alternate; }
+.sky-cloud { position: absolute; fill: white; filter: drop-shadow(0 4px 8px #91b1e459); }
+.sky-cloud-large { width: 34%; top: 31%; right: 20%; }
+.sky-cloud-small { width: 18%; top: 54%; right: 5%; }
+@keyframes breeze-drift { to { transform: translateX(12px); } }
+.round-heading { margin: 28px 0 14px; }
+.round-heading h2 { margin-top: 4px; font-size: clamp(1.35rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.breeze-app .status-message { margin: 12px 0 16px; }
+.breeze-app .status-message.info { background: #e6eefc; color: #294c78; }
+.workspace-layout { display: grid; grid-template-columns: minmax(0, 310px) minmax(0, 1fr); grid-template-areas: 'timer work' 'notes work'; grid-template-rows: auto 1fr; gap: 18px; align-items: start; }
+.timer-card, .workspace-card, .workspace-notes { min-width: 0; padding: clamp(14px, 2.4vw, 26px); background: white; border: 1px solid #e2ebf7; border-radius: 20px; box-shadow: 0 5px 18px #294c8310; }
+.timer-card { grid-area: timer; }
+.workspace-content { grid-area: work; min-width: 0; }
+.workspace-card { overflow-wrap: anywhere; }
+.workspace-verse { position: relative; isolation: isolate; overflow: hidden; min-height: 128px; padding: 26px clamp(14px, 2.4vw, 26px); color: #365477; font-family: KaiTi, STKaiti, "Kaiti SC", "楷体", serif; }
+.workspace-verse blockquote { font-size: 1.3rem; line-height: 1.55; }
+.workspace-verse blockquote span { display: inline-block; }
+.workspace-verse figcaption { margin-top: 7px; font-size: .88rem; color: #526b89; text-align: right; }
+.verse-water { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.workspace-notes { grid-area: notes; }
+.timer-card .phase-name { color: #526780; font-size: .9rem; margin: 0; }
+.timer-card .timer-display { font-size: clamp(3.5rem, 8vw, 5rem); }
+.cloud-progress { padding: 16px 20px 0; }
+.cloud-progress-track { height: 18px; background: #eaf1fc; border-radius: 999px; position: relative; }
+.cloud-progress .progress-fill {
+  background: repeating-linear-gradient(45deg, #5481d8 0 12px, #6e98e6 12px 24px);
+  border-radius: inherit;
+  transition: width .35s linear;
+}
+.cloud-progress-marker { position: absolute; top: 50%; transform: translate(-50%, -56%); width: 39px; height: 25px; transition: left .35s linear; }
+.progress-cloud { display: block; width: 100%; fill: #fff; stroke: #8aacdf; stroke-width: 1.8; filter: drop-shadow(0 2px 3px #759ac65c); }
+.timer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.timer-actions .btn { padding-inline: 5px; font-size: .92rem; }
+.timer-actions .btn-primary { background: #275cc9; }
+.timer-secondary, .timer-end { background: #eef4ff; color: #244671; }
+.timer-end { grid-column: 1 / -1; background: transparent; }
+.workspace-tabs { display: flex; gap: clamp(4px, 1.5vw, 14px); margin: 12px 0 18px; border-bottom: 1px solid #e4ebf5; }
+.workspace-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px clamp(4px, 1.2vw, 10px); color: #526780; cursor: pointer; white-space: nowrap; font: inherit; font-size: .9rem; }
+.workspace-tabs button[aria-pressed='true'] { border-bottom-color: #1b2c46; color: #1b2c46; font-weight: 650; }
+.workspace-tabs button:last-child { margin-left: auto; }
+.workspace-card .capsule-card { box-shadow: none; border: 0; background: transparent; }
+.workspace-card .capsule-head { padding-inline: 0; }
+.workspace-card .capsule-body { padding-inline: 0; }
+.workspace-card .capsule-input[data-output] { min-height: 132px; background: #f4f8fe; }
+.workspace-card .task-check-list { padding-bottom: 12px; border-bottom: 1px solid #e4ebf5; }
+.workspace-card input[type='checkbox'] { accent-color: #275cc9; }
+.workspace-notes .idea-capture { margin: 0; padding: 0; border: 0; background: none; overflow-wrap: anywhere; }
+.workspace-card .history-section { margin-top: 0; padding-top: 0; border-top: 0; }
+.workspace-notes .idea-input { min-height: 6.5rem; resize: vertical; font: inherit; line-height: 1.5; }
+.workspace-notes .idea-item { white-space: pre-wrap; }
+@media (min-width: 701px) {
+  .breeze-app { font-size: 17px; }
+  .breeze-app .workspace-tabs button, .breeze-app .timer-actions .btn { font-size: 1rem; }
+  .breeze-app :is(.capsule-label, .capsule-input, .task-text, .task-check-item, .history-item, .idea-capture-label, .status-message) { font-size: 1rem; }
+  .breeze-app :is(.task-criterion, .task-check-criterion, .idea-item, .history-time) { font-size: .9rem; }
+  .breeze-app .workspace-tabs button { padding-block: 11px; }
+  .breeze-app .timer-actions .btn { min-height: 44px; }
+  .breeze-app :is(.capsule-input, .task-check-item, .history-item) { line-height: 1.55; }
+  .workspace-notes .idea-input { min-height: 7.5rem; }
+}
+.idea-add { margin-top: 8px; background: #eef4ff; border: 0; color: #244671; cursor: pointer; padding: 6px 12px; border-radius: 8px; }
+.idea-add:disabled { opacity: .55; cursor: default; }
+@media (max-width: 700px) {
+  .workspace-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'timer' 'work' 'notes'; }
+  .breeze-app .volume-wrap { display: none; }
+  .breeze-app .header-row h1 { font-size: 1.12rem; }
+  .timer-card .timer-section { margin-bottom: 14px; }
+  .sky-cloud-large { width: 52%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breeze-sky > svg:last-child, .breeze-app .timer-display.warning { animation: none; }
+  .cloud-progress-marker, .cloud-progress .progress-fill { transition: none; }
+}
+
+.settings-trigger.icon-btn { width: 46px; height: 46px; display: grid; place-items: center; color: #345680; }
+.settings-trigger svg { width: 26px; height: 26px; }
+.workspace-card :is(.task-check-list .task-check-empty, .output-type-details > summary, .round-toggle-btn) { font-size: .9375rem; line-height: 1.5; }
+.workspace-card .task-check-list .task-check-empty { color: var(--c-muted); }
+.modal.settings { font-size: 1rem; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.modal.settings .modal-title { font-size: 1.375rem; }
+.modal.settings :is(.settings-group label, .settings-input, .settings-preview, .btn, .modal-btn) { font-size: 1rem; }
+.settings-sound { margin-bottom: 18px; padding: 12px; background: #eef4ff; border-radius: 10px; }
+.settings-sound-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.settings-sound-row input { flex: 1; min-width: 0; accent-color: #275cc9; }
+.settings-sound p, .settings-lock-note { font-size: .9rem; color: #526780; }
+.settings-lock-note { margin-bottom: 10px; }
+.settings-timing { border: 0; min-width: 0; }
+.settings-timing:disabled { opacity: .65; }
