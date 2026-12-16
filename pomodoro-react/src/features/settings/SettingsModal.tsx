@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Profile } from '../storage';
+import type { Profile } from '../../storage';
 import {
   loadProfiles,
   saveProfiles,
@@ -7,7 +7,7 @@ import {
   setActiveProfileName,
   getActiveProfile,
   MAX_PROFILES,
-} from '../storage';
+} from '../../storage';
 
 interface Props {
   onApply: (profile: { split: number; exec: number; review: number; rounds: number }) => void;

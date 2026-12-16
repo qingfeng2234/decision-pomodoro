@@ -1,15 +1,15 @@
 import { useEffect, useReducer, useState } from 'react';
 import { appReducer, createInitialState, getCardState } from './state';
 import type { AppState, Session } from './state';
-import { useTimer, type TimerHandlers } from './hooks/useTimer';
-import { TimerCard } from './components/TimerCard';
-import { SplitCard } from './components/SplitCard';
-import { ExecCard } from './components/ExecCard';
-import { ReviewCard } from './components/ReviewCard';
+import { useTimer, type TimerHandlers } from './features/timer/useTimer';
+import { TimerCard } from './features/timer/TimerCard';
+import { SplitCard } from './features/decision/SplitCard';
+import { ExecCard } from './features/decision/ExecCard';
+import { ReviewCard } from './features/decision/ReviewCard';
 import { IdeaList } from './components/IdeaList';
-import { History } from './components/History';
+import { History } from './features/history/History';
 import { Modals, type ModalState } from './components/Modals';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal } from './features/settings/SettingsModal';
 import { Sounds, setSoundPrefs } from './sound';
 import { ensureNotificationPermission, sendNotification } from './notifications';
 import {

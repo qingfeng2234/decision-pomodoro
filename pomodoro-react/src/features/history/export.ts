@@ -1,5 +1,5 @@
 // 移植旧版 export.js 的 exportMarkdown（ICS/GCal 导出已放弃，只保留 Markdown）
-import type { PhaseDef, PhaseKey, Session } from './state';
+import type { PhaseDef, PhaseKey, Session } from '../../state';
 
 export function buildMarkdown(
   sessions: Session[],

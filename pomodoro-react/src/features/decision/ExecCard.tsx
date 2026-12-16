@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
-import type { Action, AppState, CardState, OutputType } from '../state';
-import { canRemoveRound2, getRoundClass } from '../state';
+import type { Action, AppState, CardState, OutputType } from '../../state';
+import { canRemoveRound2, getRoundClass } from '../../state';
 
 // 产出形式：summary 里显示的短名（无 emoji）对应旧版 cards.js 的 TYPE_LABELS
 const OUTPUT_TYPE_LABELS: Record<OutputType, string> = {

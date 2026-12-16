@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AppState } from '../state';
+import type { AppState } from '../../state';
 
 function formatTime(remaining: number): string {
   const m = Math.floor(remaining / 60);

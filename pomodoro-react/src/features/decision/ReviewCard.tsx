@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
-import type { Action, AppState, CardState } from '../state';
-import { getRoundClass } from '../state';
+import type { Action, AppState, CardState } from '../../state';
+import { getRoundClass } from '../../state';
 
 interface Props {
   state: AppState;

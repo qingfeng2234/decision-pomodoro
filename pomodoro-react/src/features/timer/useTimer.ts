@@ -10,8 +10,8 @@
 
 import { useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
-import type { Action, AppState, PhaseDef, PhaseKey, Session } from '../state';
-import { currentPhaseHasInput, currentPhaseSnapshot } from '../state';
+import type { Action, AppState, PhaseDef, PhaseKey, Session } from '../../state';
+import { currentPhaseHasInput, currentPhaseSnapshot } from '../../state';
 
 // UI 副作用挂载点：声音 / 通知 / 弹窗 / 状态提示都还没移植成组件，
 // 阶段 2 后面接组件时再注入具体实现；现在默认空实现，计时本身可独立跑通。
