@@ -62,6 +62,15 @@
 
 ---
 
+## 2026-12-16：React 版后端持久化（阶段 3）
+
+- 使用 Hono、Drizzle 和 SQLite 保存会话及相关阶段、任务和想法，前端通过 API 读取和保存当天记录。
+- 时间配置和声音偏好继续保存在浏览器 localStorage；旧版历史不迁移。
+- 后端启动时自动执行数据库迁移，运行方式见 `pomodoro-react/README.md`。
+- 验证：8 项后端测试和前端构建通过；使用临时数据库验证保存、重启后读取和 Markdown 生成。
+- 浏览器中的完整操作流程仍待用户试用。
+
+---
 ## 2026-12-16：React + TypeScript 迁移（阶段 2：UI 平移）
 
 从原生 JS 平移为 React + TypeScript，功能与旧版 `decision-pomodoro` 对等；Google 日历、AI 助手决定不做。
