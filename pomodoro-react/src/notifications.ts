@@ -6,7 +6,7 @@ export function ensureNotificationPermission(): void {
   if (Notification.permission === 'default') {
     try {
       Notification.requestPermission();
-    } catch (e) {
+    } catch {
       /* 旧版返回 Promise 之外的实现，忽略 */
     }
   }

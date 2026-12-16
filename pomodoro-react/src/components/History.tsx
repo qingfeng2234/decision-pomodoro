@@ -53,12 +53,6 @@ export function History({ state, sessions, onStatus }: Props) {
                   );
                 })}
               </div>
-              {session.linkedEvent ? (
-                <div>
-                  📅 关联日程：{session.linkedEvent.title || ''}
-                  {session.linkedEvent.isAllDay ? '（全天）' : ''}
-                </div>
-              ) : null}
               {session.ideas.length > 0 ? (
                 <div>
                   <strong>💭 延后想法 ({session.ideas.length}个):</strong>{' '}

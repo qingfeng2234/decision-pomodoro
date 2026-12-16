@@ -17,32 +17,29 @@ export interface Profile {
 
 export const DEFAULT_PROFILE: Profile = { name: '经典', split: 5, exec: 25, review: 5, rounds: 1 };
 
-// ---- 当天会话 ----
-function dayKey(date?: string): string {
-  return 'pomodoro_' + (date ?? new Date().toISOString().split('T')[0]);
+// ---- 当天会话（阶段 3 起走后端 API，存 SQLite）----
+export async function loadTodaySessions(): Promise<Session[]> {
+  const date = new Date().toISOString().split('T')[0];
+  const res = await fetch('/api/sessions?date=' + date);
+  if (!res.ok) throw new Error('读取历史失败（HTTP ' + res.status + '）');
+  return res.json();
 }
 
-export function loadTodaySessions(): Session[] {
-  try {
-    return JSON.parse(localStorage.getItem(dayKey()) || '[]');
-  } catch (e) {
-    return [];
-  }
-}
-
-export function saveSession(session: Session): void {
+export async function saveSession(session: Session): Promise<void> {
   if (session.phases.length === 0 && session.ideas.length === 0) return;
-  const key = dayKey(session.date);
-  const sessions = JSON.parse(localStorage.getItem(key) || '[]');
-  sessions.push(session);
-  localStorage.setItem(key, JSON.stringify(sessions));
+  const res = await fetch('/api/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(session),
+  });
+  if (!res.ok) throw new Error('保存失败（HTTP ' + res.status + '）');
 }
 
 // ---- 配置 ----
 export function loadProfiles(): Profile[] {
   try {
     return JSON.parse(localStorage.getItem(PROFILES_KEY) || '[]');
-  } catch (e) {
+  } catch {
     return [];
   }
 }

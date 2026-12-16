@@ -133,7 +133,7 @@ function playMokugyo(intensity = 0.7): void {
     subGain.connect(dryGain);
     subEthereal.start(t);
     subEthereal.stop(t + 1.25 * intensity);
-  } catch (e) {
+  } catch {
     /* 音频初始化失败时静默忽略 */
   }
 }

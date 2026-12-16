@@ -43,7 +43,31 @@ function App() {
   });
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [history, setHistory] = useState<Session[]>(() => loadTodaySessions());
+  const [history, setHistory] = useState<Session[]>([]);
+
+  // 今日历史从后端读（异步）；后端没起时只提示，不影响计时
+  useEffect(() => {
+    loadTodaySessions()
+      .then(setHistory)
+      .catch((e: Error) =>
+        setStatus({ msg: e.message + '，请确认后端已启动（npm run dev:server）', type: 'danger' }),
+      );
+  }, []);
+
+  // 保存一轮到后端并刷新历史。界面不等它：调用方先重置本轮，保存结果回来再更新提示。
+  // 失败时把会话 JSON 打到控制台，避免数据彻底丢失。
+  const persistSession = (session: Session, okMsg: string, okType: Status['type']) => {
+    saveSession(session)
+      .then(loadTodaySessions)
+      .then((list) => {
+        setHistory(list);
+        setStatus({ msg: okMsg, type: okType });
+      })
+      .catch((e: Error) => {
+        console.error('未保存的会话数据：', JSON.stringify(session));
+        setStatus({ msg: e.message + '，本轮未存入服务器（数据已打印到控制台）', type: 'danger' });
+      });
+  };
 
   // 声音偏好是「副作用偏好」，不改 UI，但 sound.ts 需要同步一份最新的值
   useEffect(() => {
@@ -78,10 +102,9 @@ function App() {
         title: '🏁 全部阶段完成',
         text: '任务「' + session.taskName + '」已全部完成！',
       });
-      saveSession(session);
-      setHistory(loadTodaySessions());
       dispatch({ type: 'resetSession', date: new Date().toISOString().split('T')[0] });
-      setStatus({ msg: '本轮结束！已保存，可以开始新一轮。', type: 'success' });
+      setStatus({ msg: '本轮结束，正在保存…', type: 'info' });
+      persistSession(session, '本轮结束！已保存，可以开始新一轮。', 'success');
     },
     onFocusCheck: () => {
       Sounds.focusCheck();
@@ -155,10 +178,10 @@ function App() {
   const endSession = () => {
     if (!window.confirm('确定要结束本轮吗？当前进度将保存。')) return;
     pause();
-    saveSession(state.currentSession);
-    setHistory(loadTodaySessions());
+    const session = state.currentSession;
     dispatch({ type: 'resetSession', date: new Date().toISOString().split('T')[0] });
-    setStatus({ msg: '本轮已保存，可以开始新一轮。', type: 'info' });
+    setStatus({ msg: '正在保存本轮…', type: 'info' });
+    persistSession(session, '本轮已保存，可以开始新一轮。', 'info');
   };
 
   return (

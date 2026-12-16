@@ -165,21 +165,13 @@ export interface Idea {
   capturedAt: string;
 }
 
-export interface LinkedEvent {
-  id: string;
-  title: string;
-  start?: string;
-  end?: string;
-  isAllDay?: boolean;
-}
-
 export interface Session {
+  id?: number; // 服务端分配；还没保存过的当前会话没有
   date: string;
   startTime: string | null;
   phases: PhaseRecord[];
   ideas: Idea[];
   taskName: string;
-  linkedEvent: LinkedEvent | null;
   version: number;
   cards: Cards;
 }
@@ -193,7 +185,6 @@ export function freshSession(): Session {
     phases: [],
     ideas: [],
     taskName: '',
-    linkedEvent: null,
     version: SESSION_VERSION,
     cards: freshCards(),
   };
@@ -633,7 +624,6 @@ export function appReducer(state: AppState, action: Action): AppState {
         phases: [],
         ideas: [],
         taskName: '',
-        linkedEvent: null,
         version: SESSION_VERSION,
         cards: freshCards(),
       };

@@ -26,11 +26,6 @@ export function buildMarkdown(
     md += '## 轮次 ' + (index + 1) + ' - ' + startTimeStr + ' ~ ' + endTimeStr + '\n\n';
     md += '**任务：** ' + (session.taskName || '未命名任务') + '\n\n';
 
-    if (session.linkedEvent) {
-      const le = session.linkedEvent;
-      md += '**📅 关联日程：** ' + le.title + (le.isAllDay ? '（全天）' : '') + '\n\n';
-    }
-
     if (session.phases.length > 0) {
       md += '| 阶段 | 类型 | 产出 |\n';
       md += '|------|------|------|\n';
